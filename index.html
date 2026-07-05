@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tai Lung — نظام الفواتير والشحن</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=Cairo:wght@400;500;600;700&display=swap');
+    
+    :root {
+      /* الهوية البصرية: الأحمر والأبيض */
+      --primary-red: #FE0000;
+      --dark-red: #CC0000;
+      --light-red: #FFF0F0;
+      --white: #FFFFFF;
+      --bg-body: #F4F6F9;
+      --ink: #1F2937;
+      --ink-muted: #6B7280;
+      --danger: #DC2626;
+      --ok: #10B981;
+      --line: #E5E7EB;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg-body); colour: var(--ink); }
+    body { font-family: 'Cairo', sans-serif; }
+
+    h1, h2, h3, .brand, .tab, .btn { font-family: 'Baloo Bhaijaan 2', 'Cairo', sans-serif; }
+
+    /* ===== Icons (3D Vector Style) ===== */
+    .v-icon {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      fill: url(#grad-red-3d);
+      filter: drop-shadow(0px 3px 4px rgba(254, 0, 0, 0.25)) drop-shadow(0px 1px 2px rgba(0,0,0,0.15));
+      transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .btn .v-icon { width: 18px; height: 18px; }
+    .btn-accent .v-icon, .btn-dark .v-icon {
+      fill: url(#grad-white-3d);
+      filter: drop-shadow(0px 2px 3px rgba(0,0,0,0.3));
+    }
+    .tab:hover .v-icon, .tab.active .v-icon {
+      transform: scale(1.15) translateY(-2px);
+      filter: drop-shadow(0px 5px 6px rgba(254, 0, 0, 0.3));
+    }
+
+    /* ===== Layout shell ===== */
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Header */
+    header.topbar {
+      background: var(--white);
+      colour: var(--ink);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+      border-bottom: 4px solid var(--primary-red);
+    }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    
+    .brand-logo {
+      height: 45px;
+      object-fit: contain;
+    }
+
+    .brand-text h1 { margin: 0; font-size: 24px; letter-spacing: .3px; font-weight: 700; colour: var(--primary-red); }
+    .brand-text span { font-size: 13px; colour: var(--ink-muted); font-weight: 500; }
+
+    .folder-status {
+      font-size: 13px;
+      background: var(--bg-body);
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+    .folder-status button {
+      background: var(--primary-red);
+      colour: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-family: 'Cairo';
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .folder-status button:hover { background: var(--dark-red); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2); }
+    .dot.on { background: var(--ok); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
+
+    /* Tabs */
+    nav.tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--white);
+      padding: 0 32px;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+    .tab {
+      padding: 16px 24px;
+      background: transparent;
+      border: none;
+      colour: var(--ink-muted);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      border-bottom: 3px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tab:hover { colour: var(--primary-red); }
+    .tab.active {
+      colour: var(--primary-red);
+      border-bottom-colour: var(--primary-red);
+      background: var(--light-red);
+    }
+
+    /* Main Content */
+    main { flex: 1; padding: 32px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .view { display: none; }
+    .view.active { display: block; animation: fade .3s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: none;} }
+
+    /* Cards */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+    }
+    .card h3 { colour: var(--primary-red); font-size: 20px; border-bottom: 2px solid var(--light-red); padding-bottom: 12px; margin-bottom: 20px; }
+
+    /* Forms */
+    label { font-size: 14px; font-weight: 700; colour: var(--ink); display: block; margin-bottom: 8px; }
+    input, textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg-body);
+      font-family: 'Cairo';
+      font-size: 14px;
+      colour: var(--ink);
+      transition: all 0.2s;
+      resize: vertical;
+    }
+    input:focus, textarea:focus { outline: none; border-colour: var(--primary-red); background: var(--white); box-shadow: 0 0 0 3px var(--light-red); }
+    
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    @media (max-width: 768px) { .grid4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .grid2, .grid4 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 16px; }
+
+    /* Tables */
+    table.items { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table.items th {
+      background: var(--bg-body);
+      colour: var(--ink-muted);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 14px 12px;
+      text-align: right;
+      border-bottom: 2px solid var(--line);
+    }
+    table.items td { border-bottom: 1px solid var(--line); padding: 10px 12px; vertical-align: middle; }
+    table.items td input { border: 1px solid transparent; background: transparent; padding: 10px; }
+    table.items td input:focus { background: var(--white); border-colour: var(--primary-red); }
+    .row-total { font-weight: 700; colour: var(--primary-red); }
+    .rm-row { background: var(--light-red); border: none; colour: var(--danger); cursor: pointer; font-size: 14px; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+    .rm-row:hover { background: var(--danger); colour: white; }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-accent { background: var(--primary-red); colour: #fff; box-shadow: 0 4px 10px rgba(254, 0, 0, 0.2); }
+    .btn-accent:hover { background: var(--dark-red); transform: translateY(-1px); }
+    .btn-ghost { background: var(--bg-body); colour: var(--ink); border: 1px solid var(--line); }
+    .btn-ghost:hover { background: var(--white); border-colour: var(--primary-red); colour: var(--primary-red); }
+    .btn-dark { background: var(--ink); colour: #fff; }
+    .btn-dark:hover { background: #000; }
+    .btn-danger { background: transparent; colour: var(--danger); border: 1px solid var(--danger); }
+    .btn-danger:hover { background: var(--danger); colour: white; }
+
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-top: 24px; }
+
+    /* Totals */
+    .totals { margin-top: 24px; display: flex; justify-content: flex-end; background: var(--bg-body); padding: 20px; border-radius: 12px; border: 1px solid var(--line); }
+    .totals table { min-width: 300px; border-collapse: collapse; }
+    .totals td { padding: 10px 16px; font-size: 15px; font-weight: 600; }
+    .totals .grand td { font-size: 20px; font-weight: 800; colour: var(--primary-red); border-top: 2px dashed var(--line); padding-top: 16px; }
+
+    /* Lists & Search */
+    .search-bar { display: flex; gap: 12px; margin-bottom: 24px; }
+    .search-bar input { flex: 1; border: 2px solid var(--line); padding: 14px 20px; font-size: 15px; border-radius: 10px; background: var(--white); }
+    .search-bar input:focus { border-colour: var(--primary-red); box-shadow: 0 4px 15px rgba(254, 0, 0, 0.05); }
+
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .list-item:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.05); border-colour: var(--primary-red); }
+    .list-item .info strong { display: block; colour: var(--ink); font-size: 18px; margin-bottom: 4px; font-family: 'Baloo Bhaijaan 2'; }
+    .list-item .info span { font-size: 14px; colour: var(--ink-muted); }
+    .list-item .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .list-item .actions button {
+      padding: 10px 16px; border-radius: 8px; border: none; font-size: 13px; cursor: pointer; font-family: 'Cairo'; font-weight: 700; transition: 0.2s;
+    }
+
+    .empty-state { text-align: center; padding: 60px 20px; colour: var(--ink-muted); font-size: 18px; background: var(--white); border-radius: 12px; border: 1px dashed var(--line); }
+
+    /* ===== Print Setup ===== */
+    .print-container { display: none; }
+
+    .sheet {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 40px;
+      width: 100%;
+      position: relative;
+    }
+    .sheet::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: var(--primary-red);
+      border-radius: 8px 8px 0 0;
+    }
+
+    /* Invoice Specific */
+    .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 2px solid var(--line); }
+    .sheet-head .brand-block { display: flex; gap: 16px; align-items: center; }
+    .sheet-head .brand-block h2 { margin: 0; font-size: 28px; colour: var(--primary-red); }
+    .sheet-head .brand-block small { colour: var(--ink-muted); font-size: 14px; font-weight: 600; letter-spacing: 1px; }
+    .sheet-head .inv-meta { text-align: left; font-size: 14px; colour: var(--ink-muted); background: var(--bg-body); padding: 12px 20px; border-radius: 8px; }
+    .sheet-head .inv-meta strong { display: block; font-size: 20px; colour: var(--ink); margin-bottom: 4px; }
+
+    .cust-box {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--primary-red);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 24px;
+      font-size: 15px;
+    }
+    .cust-box b { colour: var(--ink-muted); display: inline-block; width: 70px; }
+
+    .sheet table.items th { background: var(--primary-red); colour: #fff; border-colour: var(--primary-red); }
+    .sheet table.items td { border-colour: var(--line); }
+    .sheet .totals { background: transparent; padding: 0; border: none; margin-top: 30px; }
+    .sheet .totals .grand td { colour: var(--primary-red); font-size: 22px; border-top: 2px solid var(--primary-red); }
+    .sheet-footer { margin-top: 50px; text-align: center; font-size: 14px; font-weight: 600; colour: var(--ink-muted); border-top: 1px solid var(--line); padding-top: 20px; }
+
+    /* Print specific queries */
+    @media print {
+      body * { visibility: hidden; }
+      .print-container.active-print, .print-container.active-print * { visibility: visible; }
+      .print-container.active-print {
+        display: block !important;
+        position: absolute; inset: 0; margin: 0; padding: 0;
+      }
+      @page { size: A4; margin: 10mm; }
+      .sheet { border: none; border-radius: 0; box-shadow: none; padding: 0; }
+      .sheet::before { display: none; }
+      .sheet-head { padding-top: 20px; }
+    }
+
+    .toast {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--ink); colour: #fff; padding: 14px 28px; border-radius: 8px;
+      font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transition: .3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 50;
+      box-shadow: 0 10px 25px rgba(0,0,0,.2);
+      border-bottom: 3px solid var(--primary-red);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute; display:none;">
+  <defs>
+    <linearGradient id="grad-red-3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-colour="#FF6666" />
+      <stop offset="50%" stop-colour="#FE0000" />
+      <stop offset="100%" stop-colour="#990000" />
+    </linearGradient>
+    <linearGradient id="grad-white-3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-colour="#FFFFFF" />
+      <stop offset="100%" stop-colour="#D1D5DB" />
+    </linearGradient>
+
+    <g id="icon-new"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM11 16H8v-2h3v-3h2v3h3v2h-3v3h-2v-3z"/></g>
+    <g id="icon-archive"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></g>
+    <g id="icon-customers"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></g>
+    <g id="icon-print"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></g>
+    <g id="icon-save"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></g>
+    <g id="icon-clear"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></g>
+    <g id="icon-add"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></g>
+    <g id="icon-shipping"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18s-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18s.41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85l5.96-3.35L12 4.15zM5 15.91l6 3.38v-6.71L5 9.21v6.7zM19 15.91v-6.7l-6 3.37v6.71l6-3.38z"/></g>
+  </defs>
+</svg>
+
+<div class="app">
+  
+  <header class="topbar">
+    <div class="brand">
+      <img src="Group 1 (1).png" alt="Tai Lung Logo" class="brand-logo">
+      <div class="brand-text">
+        <h1>Tai Lung</h1>
+        <span>نظام إدارة الفواتير والشحن</span>
+      </div>
+    </div>
+    <div class="folder-status">
+      <span class="dot" id="folderDot"></span>
+      <span id="folderLabel">لم يتم اختيار مجلد الأرشيف بعد</span>
+      <button id="pickFolderBtn" type="button">اختيار مجلد الأرشيف</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="new">
+      <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-new"></use></svg> فاتورة جديدة
+    </button>
+    <button class="tab" data-view="shipping">
+      <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-shipping"></use></svg> بوليصة شحن
+    </button>
+    <button class="tab" data-view="archive">
+      <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-archive"></use></svg> أرشيف الفواتير
+    </button>
+    <button class="tab" data-view="customers">
+      <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-customers"></use></svg> دليل العملاء
+    </button>
+  </nav>
+
+  <main>
+    <section class="view active" id="view-new">
+      <div class="card">
+        <h3 style="margin-top:0;">بيانات الفاتورة والعميل</h3>
+        <div class="grid4">
+          <div class="field">
+            <label>رقم الفاتورة</label>
+            <input id="f-invnum" readonly style="background:var(--line); font-weight:bold;">
+          </div>
+          <div class="field">
+            <label>التاريخ</label>
+            <input id="f-date" type="date">
+          </div>
+          <div class="field">
+            <label>اسم العميل</label>
+            <input id="f-name" list="customerNames" placeholder="اسم العميل">
+            <datalist id="customerNames"></datalist>
+          </div>
+          <div class="field">
+            <label>رقم الهاتف</label>
+            <input id="f-phone" placeholder="01xxxxxxxxx">
+          </div>
+        </div>
+        <div class="field">
+          <label>عنوان العميل</label>
+          <input id="f-address" placeholder="العنوان بالتفصيل">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">تفاصيل الأصناف</h3>
+        <table class="items" id="itemsTable">
+          <thead>
+            <tr>
+              <th style="width:40%">الوصف / القطعة</th>
+              <th style="width:15%">الكمية</th>
+              <th style="width:20%">سعر القطعة</th>
+              <th style="width:20%">الإجمالي</th>
+              <th style="width:5%"></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+        <button type="button" class="btn btn-ghost" id="addRowBtn" style="margin-top:16px;">
+          <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-add"></use></svg> إضافة صنف
+        </button>
+
+        <div class="totals">
+          <table>
+            <tr><td>الإجمالي الفرعي</td><td id="subtotalCell">0.00</td></tr>
+            <tr class="grand"><td>الإجمالي المستحق</td><td id="grandCell">0.00</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-ghost" id="clearBtn">
+          <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-clear"></use></svg> تفريغ الفاتورة
+        </button>
+        <button class="btn btn-dark" id="printBtn">
+          <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-print"></use></svg> طباعة / PDF
+        </button>
+        <button class="btn btn-accent" id="saveBtn">
+          <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-save"></use></svg> حفظ في الأرشيف
+        </button>
+      </div>
+    </section>
+
+    <section class="view" id="view-shipping">
+      <div class="card">
+        <h3 style="margin-top:0;">إصدار بوليصة شحن</h3>
+        <div class="grid4">
+          <div class="field">
+            <label>رقم الشحنة</label>
+            <input id="s-invnum" readonly style="background:var(--line); font-weight:bold; colour:var(--primary-red);">
+          </div>
+          <div class="field">
+            <label>التاريخ</label>
+            <input id="s-date" type="date">
+          </div>
+          <div class="field">
+            <label>اسم العميل (المستلم)</label>
+            <input id="s-name" list="customerNames" placeholder="اسم العميل">
+          </div>
+          <div class="field">
+            <label>رقم الهاتف</label>
+            <input id="s-phone" placeholder="01xxxxxxxxx">
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>عنوان المستلم بالتفصيل</label>
+            <input id="s-address" placeholder="المحافظة - المدينة - الشارع - العلامة المميزة">
+          </div>
+          <div class="field">
+            <label>المقابل المطلوب تحصيله (COD)</label>
+            <input id="s-amount" type="number" placeholder="0.00" style="font-weight:bold; colour:var(--primary-red);">
+          </div>
+        </div>
+        <div class="field">
+          <label>تفاصيل الشحنة / الملاحظات (تظهر للمندوب)</label>
+          <textarea id="s-details" rows="2" placeholder="مثال: عدد 2 كرتونة - قابل للكسر - تسليم قبل الساعة 5..."></textarea>
+        </div>
+        
+        <div class="toolbar" style="margin-top: 20px;">
+          <button class="btn btn-ghost" id="clearShippingBtn">
+            <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-clear"></use></svg> تفريغ الحقول
+          </button>
+          <button class="btn btn-dark" id="printShippingBtn">
+            <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-print"></use></svg> طباعة / حفظ PDF
+          </button>
+          <button class="btn btn-accent" id="saveShippingBtn">
+            <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-save"></use></svg> حفظ الشحنة
+          </button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 30px;">
+        <h3 style="margin-top:0;">🗂 أرشيف بوليصات الشحن</h3>
+        <div class="search-bar">
+          <input id="shippingSearch" placeholder="ابحث في الشحنات بالاسم، رقم الشحنة، أو الهاتف...">
+        </div>
+        <div id="shippingList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-archive">
+      <div class="search-bar">
+        <input id="archiveSearch" placeholder="ابحث بالاسم، رقم الفاتورة، أو التاريخ...">
+      </div>
+      <div id="archiveList"></div>
+    </section>
+
+    <section class="view" id="view-customers">
+      <div class="card">
+        <h3 style="margin-top:0;">إضافة عميل جديد</h3>
+        <div class="grid4">
+          <div class="field"><label>الاسم</label><input id="c-name"></div>
+          <div class="field"><label>رقم الهاتف</label><input id="c-phone"></div>
+          <div class="field" style="grid-column:span 2;"><label>العنوان</label><input id="c-address"></div>
+        </div>
+        <button class="btn btn-accent" id="addCustomerBtn">
+          <svg class="v-icon" viewBox="0 0 24 24"><use href="#icon-add"></use></svg> إضافة للدليل
+        </button>
+      </div>
+      <div class="search-bar">
+        <input id="customerSearch" placeholder="ابحث عن عميل بالاسم أو الهاتف...">
+      </div>
+      <div id="customersList"></div>
+    </section>
+
+  </main>
+</div>
+
+<div id="invoice-print" class="print-container">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="brand-block">
+        <img src="Group 1 (1).png" alt="Tai Lung Logo" style="height: 60px; object-fit: contain;">
+        <div>
+          <h2>Tai Lung</h2>
+          <small>فاتورة بيع منتجات</small>
+        </div>
+      </div>
+      <div class="inv-meta">
+        <strong id="p-invnum"></strong>
+        <span id="p-date"></span>
+      </div>
+    </div>
+    <div class="cust-box">
+      <div><b>العميل:</b> <span id="p-name"></span></div>
+      <div><b>الهاتف:</b> <span id="p-phone"></span></div>
+      <div style="grid-column:1/3;"><b>العنوان:</b> <span id="p-address"></span></div>
+    </div>
+    <table class="items">
+      <thead>
+        <tr><th style="width:40%">الوصف / القطعة</th><th style="width:15%">الكمية</th><th style="width:20%">سعر القطعة</th><th style="width:25%">الإجمالي</th></tr>
+      </thead>
+      <tbody id="p-items"></tbody>
+    </table>
+    <div class="totals">
+      <table>
+        <tr><td>الإجمالي الفرعي</td><td id="p-subtotal">0.00</td></tr>
+        <tr class="grand"><td>الإجمالي المستحق</td><td id="p-grand">0.00</td></tr>
+      </table>
+    </div>
+    <div class="sheet-footer">Tai Lung — شكرًا لثقتكم و لتعاملكم معنا</div>
+  </div>
+</div>
+
+<div id="shipping-print" class="print-container">
+  <div class="sheet" style="max-width: 650px; margin: 0 auto; border: 3px solid var(--ink); border-radius: 12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 20px;">
+      <div style="display:flex; align-items:center; gap: 12px;">
+        <img src="Group 1 (1).png" alt="Logo" style="height: 55px; object-fit: contain;">
+        <div>
+          <h2 style="margin:0; font-size: 24px; colour: var(--primary-red);">Tai Lung</h2>
+          <div style="font-size: 14px; font-weight: bold; colour: var(--ink-muted);">بوليصة شحن طرود</div>
+        </div>
+      </div>
+      <div style="text-align: left;">
+        <div style="font-size: 14px; colour: var(--ink-muted);">رقم الشحنة</div>
+        <strong id="ps-invnum" style="font-size: 18px; font-family: 'Baloo Bhaijaan 2';"></strong>
+      </div>
+    </div>
+    
+    <div style="font-size: 18px; line-height: 1.8; colour: var(--ink);">
+      <div style="display:flex; justify-content:space-between; border-bottom: 1px dashed var(--line); padding-bottom: 10px; margin-bottom: 10px;">
+        <div><b>التاريخ:</b> <span id="ps-date"></span></div>
+      </div>
+      <div><b>اسم المستلم:</b> <strong style="font-size:20px;" id="ps-name"></strong></div>
+      <div><b>رقم الهاتف:</b> <strong style="font-size:20px;" id="ps-phone"></strong></div>
+      <div><b>العنوان:</b> <span id="ps-address" style="font-weight: 600;"></span></div>
+      <div style="margin-top: 10px;"><b>محتوى الشحنة / الملاحظات:</b></div>
+      <div id="ps-details" style="background: var(--bg-body); padding: 12px; border-radius: 8px; font-size: 16px; border: 1px solid var(--line); min-height: 60px;"></div>
+      
+      <div style="border: 3px dashed var(--primary-red); border-radius: 10px; padding: 20px; text-align: center; margin-top: 25px; background: var(--light-red);">
+        <h3 style="margin:0; colour:var(--dark-red); font-size: 18px;">المبلغ المطلوب تحصيله (COD)</h3>
+        <h1 style="margin: 10px 0 0 0; font-size: 40px; colour: var(--primary-red);" id="ps-amount"></h1>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Storage ============ */
+const DB = {
+  invoices: () => JSON.parse(localStorage.getItem('tl_invoices') || '[]'),
+  saveInvoices: (arr) => localStorage.setItem('tl_invoices', JSON.stringify(arr)),
+  shipping: () => JSON.parse(localStorage.getItem('tl_shipping') || '[]'),
+  saveShipping: (arr) => localStorage.setItem('tl_shipping', JSON.stringify(arr)),
+  customers: () => JSON.parse(localStorage.getItem('tl_customers') || '[]'),
+  saveCustomers: (arr) => localStorage.setItem('tl_customers', JSON.stringify(arr)),
+  nextNum: () => {
+    let n = parseInt(localStorage.getItem('tl_counter') || '0', 10) + 1;
+    localStorage.setItem('tl_counter', String(n));
+    return 'INV-' + String(n).padStart(4, '0');
+  },
+  nextShipNum: () => {
+    let n = parseInt(localStorage.getItem('tl_ship_counter') || '0', 10) + 1;
+    localStorage.setItem('tl_ship_counter', String(n));
+    return 'SHP-' + String(n).padStart(4, '0');
+  }
+};
+
+let dirHandle = null;
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+/* ============ Tabs ============ */
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    
+    if(btn.dataset.view === 'archive') renderArchive();
+    if(btn.dataset.view === 'customers') renderCustomers();
+    if(btn.dataset.view === 'shipping') renderShippingArchive();
+  });
+});
+
+/* ============ Print Trigger ============ */
+function printArea(areaId) {
+  document.querySelectorAll('.print-container').forEach(el => el.classList.remove('active-print'));
+  document.getElementById(areaId).classList.add('active-print');
+  window.print();
+}
+
+/* ============ Folder access ============ */
+const folderDot = document.getElementById('folderDot');
+const folderLabel = document.getElementById('folderLabel');
+
+document.getElementById('pickFolderBtn').addEventListener('click', async ()=>{
+  if(!window.showDirectoryPicker){
+    toast('المتصفح لا يدعم اختيار مجلد مباشرة — سيتم تنزيل الفواتير كملفات بدلاً من ذلك');
+    return;
+  }
+  try{
+    dirHandle = await window.showDirectoryPicker();
+    folderDot.classList.add('on');
+    folderLabel.textContent = 'مجلد الأرشيف متصل: ' + dirHandle.name;
+    toast('تم ربط مجلد الأرشيف بنجاح');
+  }catch(e){ /* user cancelled */ }
+});
+
+async function writeInvoiceFile(filename, htmlContent){
+  if(dirHandle){
+    try{
+      const fh = await dirHandle.getFileHandle(filename, {create:true});
+      const writable = await fh.createWritable();
+      await writable.write(htmlContent);
+      await writable.close();
+      return true;
+    }catch(e){ console.warn(e); }
+  }
+  const blob = new Blob([htmlContent], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  return false;
+}
+
+/* ============ Invoice form ============ */
+const itemsBody = document.getElementById('itemsBody');
+
+function addRow(desc='', qty=1, price=0){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input class="it-desc" value="${desc}" placeholder="اسم الصنف / التفاصيل"></td>
+    <td><input class="it-qty" type="number" min="0" step="1" value="${qty}"></td>
+    <td><input class="it-price" type="number" min="0" step="0.01" value="${price}"></td>
+    <td class="row-total">0.00</td>
+    <td><button type="button" class="rm-row" title="حذف">✕</button></td>
+  `;
+  itemsBody.appendChild(tr);
+  tr.querySelectorAll('input').forEach(inp=>inp.addEventListener('input', recalc));
+  tr.querySelector('.rm-row').addEventListener('click', ()=>{ tr.remove(); recalc(); });
+  recalc();
+}
+
+function recalc(){
+  let subtotal = 0;
+  itemsBody.querySelectorAll('tr').forEach(tr=>{
+    const qty = parseFloat(tr.querySelector('.it-qty').value) || 0;
+    const price = parseFloat(tr.querySelector('.it-price').value) || 0;
+    const total = qty * price;
+    tr.querySelector('.row-total').textContent = total.toFixed(2);
+    subtotal += total;
+  });
+  document.getElementById('subtotalCell').textContent = subtotal.toFixed(2);
+  document.getElementById('grandCell').textContent = subtotal.toFixed(2);
+}
+
+document.getElementById('addRowBtn').addEventListener('click', ()=>addRow());
+
+function resetForm(newNumber=true){
+  itemsBody.innerHTML = '';
+  addRow();
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-phone').value = '';
+  document.getElementById('f-address').value = '';
+  if(newNumber) document.getElementById('f-invnum').value = DB.nextNum();
+}
+
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(confirm('تفريغ الفاتورة الحالية؟')) resetForm();
+});
+
+document.getElementById('f-name').addEventListener('change', ()=>{
+  const name = document.getElementById('f-name').value.trim();
+  const cust = DB.customers().find(c=>c.name === name);
+  if(cust){
+    document.getElementById('f-phone').value = cust.phone;
+    document.getElementById('f-address').value = cust.address;
+  }
+});
+
+function refreshCustomerDatalist(){
+  const dl = document.getElementById('customerNames');
+  dl.innerHTML = DB.customers().map(c=>`<option value="${c.name}">`).join('');
+}
+
+/* ============ Build printable sheet from Invoice form ============ */
+function buildPrintSheet(){
+  document.getElementById('p-invnum').textContent = document.getElementById('f-invnum').value;
+  document.getElementById('p-date').textContent = document.getElementById('f-date').value;
+  document.getElementById('p-name').textContent = document.getElementById('f-name').value || '—';
+  document.getElementById('p-phone').textContent = document.getElementById('f-phone').value || '—';
+  document.getElementById('p-address').textContent = document.getElementById('f-address').value || '—';
+
+  const pItems = document.getElementById('p-items');
+  pItems.innerHTML = '';
+  itemsBody.querySelectorAll('tr').forEach(tr=>{
+    const desc = tr.querySelector('.it-desc').value;
+    const qty = tr.querySelector('.it-qty').value;
+    const price = tr.querySelector('.it-price').value;
+    const total = tr.querySelector('.row-total').textContent;
+    if(!desc && (!qty || qty=='0')) return;
+    pItems.innerHTML += `<tr><td>${desc}</td><td>${qty}</td><td>${price}</td><td>${total}</td></tr>`;
+  });
+  document.getElementById('p-subtotal').textContent = document.getElementById('subtotalCell').textContent;
+  document.getElementById('p-grand').textContent = document.getElementById('grandCell').textContent;
+}
+
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  buildPrintSheet();
+  printArea('invoice-print');
+});
+
+/* ============ Save invoice ============ */
+document.getElementById('saveBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('f-name').value.trim();
+  if(!name){ toast('من فضلك أدخل اسم العميل أولاً'); return; }
+
+  const items = [];
+  itemsBody.querySelectorAll('tr').forEach(tr=>{
+    const desc = tr.querySelector('.it-desc').value;
+    const qty = tr.querySelector('.it-qty').value;
+    const price = tr.querySelector('.it-price').value;
+    if(desc || (qty && qty!='0')) items.push({desc, qty, price, total: tr.querySelector('.row-total').textContent});
+  });
+
+  const invoice = {
+    id: document.getElementById('f-invnum').value,
+    date: document.getElementById('f-date').value,
+    name, phone: document.getElementById('f-phone').value,
+    address: document.getElementById('f-address').value,
+    items,
+    grand: document.getElementById('grandCell').textContent,
+    savedAt: new Date().toISOString()
+  };
+
+  const invoices = DB.invoices();
+  invoices.unshift(invoice);
+  DB.saveInvoices(invoices);
+
+  const customers = DB.customers();
+  const existing = customers.find(c=>c.name === invoice.name);
+  if(existing){ existing.phone = invoice.phone || existing.phone; existing.address = invoice.address || existing.address; }
+  else customers.push({name: invoice.name, phone: invoice.phone, address: invoice.address});
+  DB.saveCustomers(customers);
+  refreshCustomerDatalist();
+
+  buildPrintSheet();
+  const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + invoice.id + '</title></head><body>' +
+    document.getElementById('invoice-print').innerHTML + '</body></html>';
+  const safeName = name.replace(/[\\/:*?"<>|]/g,'-');
+  const filename = `فاتورة مبيعات - ${safeName} - ${invoice.id}.html`;
+  const wroteToFolder = await writeInvoiceFile(filename, html);
+
+  toast(wroteToFolder ? 'تم حفظ الفاتورة في مجلد الأرشيف ✅' : 'تم حفظ الفاتورة في السجل، وتنزيل نسخة ملف ✅');
+  resetForm();
+});
+
+/* ============ Archive Invoices ============ */
+function renderArchive(filter=''){
+  const list = document.getElementById('archiveList');
+  const invoices = DB.invoices().filter(inv=>{
+    const q = filter.trim().toLowerCase();
+    if(!q) return true;
+    return inv.name.toLowerCase().includes(q) || inv.id.toLowerCase().includes(q) || (inv.date||'').includes(q);
+  });
+  if(invoices.length === 0){
+    list.innerHTML = '<div class="empty-state">لا توجد فواتير محفوظة بعد</div>';
+    return;
+  }
+  list.innerHTML = invoices.map((inv)=>`
+    <div class="list-item">
+      <div class="info">
+        <strong>${inv.name} — ${inv.id}</strong>
+        <span>${inv.date} · ${inv.items.length} صنف · الإجمالي ${inv.grand}</span>
+      </div>
+      <div class="actions">
+        <button class="btn-accent" onclick="viewInvoice('${inv.id}')">عرض / طباعة</button>
+        <button class="btn-danger" onclick="deleteInvoice('${inv.id}')">حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewInvoice(id){
+  const inv = DB.invoices().find(i=>i.id === id);
+  if(!inv) return;
+  document.getElementById('p-invnum').textContent = inv.id;
+  document.getElementById('p-date').textContent = inv.date;
+  document.getElementById('p-name').textContent = inv.name;
+  document.getElementById('p-phone').textContent = inv.phone || '—';
+  document.getElementById('p-address').textContent = inv.address || '—';
+  const pItems = document.getElementById('p-items');
+  pItems.innerHTML = inv.items.map(it=>`<tr><td>${it.desc}</td><td>${it.qty}</td><td>${it.price}</td><td>${it.total}</td></tr>`).join('');
+  document.getElementById('p-subtotal').textContent = inv.grand;
+  document.getElementById('p-grand').textContent = inv.grand;
+  printArea('invoice-print');
+}
+
+function deleteInvoice(id){
+  if(!confirm('حذف هذه الفاتورة من الأرشيف؟')) return;
+  DB.saveInvoices(DB.invoices().filter(i=>i.id !== id));
+  renderArchive(document.getElementById('archiveSearch').value);
+}
+
+document.getElementById('archiveSearch').addEventListener('input', (e)=>renderArchive(e.target.value));
+
+/* ============ Shipping Label Logic ============ */
+function resetShippingForm(newNumber=true){
+  document.getElementById('s-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('s-name').value = '';
+  document.getElementById('s-phone').value = '';
+  document.getElementById('s-address').value = '';
+  document.getElementById('s-details').value = '';
+  document.getElementById('s-amount').value = '';
+  if(newNumber) document.getElementById('s-invnum').value = DB.nextShipNum();
+}
+
+document.getElementById('clearShippingBtn').addEventListener('click', ()=>{
+  if(confirm('تفريغ بوليصة الشحن الحالية؟')) resetShippingForm();
+});
+
+document.getElementById('s-name').addEventListener('change', ()=>{
+  const name = document.getElementById('s-name').value.trim();
+  const cust = DB.customers().find(c=>c.name === name);
+  if(cust){
+    document.getElementById('s-phone').value = cust.phone;
+    document.getElementById('s-address').value = cust.address;
+  }
+});
+
+function buildShippingPrint(){
+  document.getElementById('ps-invnum').textContent = document.getElementById('s-invnum').value;
+  document.getElementById('ps-date').textContent = document.getElementById('s-date').value;
+  document.getElementById('ps-name').textContent = document.getElementById('s-name').value || '—';
+  document.getElementById('ps-phone').textContent = document.getElementById('s-phone').value || '—';
+  document.getElementById('ps-address').textContent = document.getElementById('s-address').value || '—';
+  document.getElementById('ps-details').textContent = document.getElementById('s-details').value || 'لا يوجد تفاصيل إضافية';
+  
+  const amt = parseFloat(document.getElementById('s-amount').value) || 0;
+  document.getElementById('ps-amount').textContent = amt > 0 ? amt.toFixed(2) + ' ج.م' : 'مدفوع / مجاني';
+}
+
+document.getElementById('printShippingBtn').addEventListener('click', ()=>{
+  buildShippingPrint();
+  printArea('shipping-print');
+});
+
+document.getElementById('saveShippingBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('s-name').value.trim();
+  if(!name){ toast('من فضلك أدخل اسم المستلم أولاً'); return; }
+
+  const shipObj = {
+    id: document.getElementById('s-invnum').value,
+    date: document.getElementById('s-date').value,
+    name: name,
+    phone: document.getElementById('s-phone').value,
+    address: document.getElementById('s-address').value,
+    details: document.getElementById('s-details').value,
+    amount: document.getElementById('s-amount').value,
+    savedAt: new Date().toISOString()
+  };
+
+  const shippings = DB.shipping();
+  shippings.unshift(shipObj);
+  DB.saveShipping(shippings);
+
+  // تحديث دليل العملاء لو حبيت
+  const customers = DB.customers();
+  const existing = customers.find(c=>c.name === shipObj.name);
+  if(existing){ existing.phone = shipObj.phone || existing.phone; existing.address = shipObj.address || existing.address; }
+  else customers.push({name: shipObj.name, phone: shipObj.phone, address: shipObj.address});
+  DB.saveCustomers(customers);
+  refreshCustomerDatalist();
+
+  buildShippingPrint();
+  const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + shipObj.id + '</title></head><body>' +
+    document.getElementById('shipping-print').innerHTML + '</body></html>';
+  const safeName = name.replace(/[\\/:*?"<>|]/g,'-');
+  const filename = `بوليصة شحن - ${safeName} - ${shipObj.id}.html`;
+  const wroteToFolder = await writeInvoiceFile(filename, html);
+
+  toast(wroteToFolder ? 'تم حفظ بوليصة الشحن في مجلد الأرشيف ✅' : 'تم الحفظ بنجاح، وتنزيل نسخة كملف ✅');
+  resetShippingForm();
+  renderShippingArchive(); // تحديث الأرشيف المدمج
+});
+
+function renderShippingArchive(filter=''){
+  const list = document.getElementById('shippingList');
+  const shippings = DB.shipping().filter(s=>{
+    const q = filter.trim().toLowerCase();
+    if(!q) return true;
+    return s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.phone||'').includes(q);
+  });
+  if(shippings.length === 0){
+    list.innerHTML = '<div class="empty-state">لا توجد شحنات محفوظة بعد</div>';
+    return;
+  }
+  list.innerHTML = shippings.map((s)=>`
+    <div class="list-item">
+      <div class="info">
+        <strong>${s.name} — ${s.id}</strong>
+        <span>${s.date} · المقابل المطلوب: ${s.amount ? s.amount + ' ج.م' : 'مدفوع'}</span>
+      </div>
+      <div class="actions">
+        <button class="btn-accent" onclick="viewShipping('${s.id}')">عرض / طباعة</button>
+        <button class="btn-danger" onclick="deleteShipping('${s.id}')">حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewShipping(id){
+  const s = DB.shipping().find(i=>i.id === id);
+  if(!s) return;
+  document.getElementById('ps-invnum').textContent = s.id;
+  document.getElementById('ps-date').textContent = s.date;
+  document.getElementById('ps-name').textContent = s.name;
+  document.getElementById('ps-phone').textContent = s.phone || '—';
+  document.getElementById('ps-address').textContent = s.address || '—';
+  document.getElementById('ps-details').textContent = s.details || 'لا يوجد تفاصيل إضافية';
+  const amt = parseFloat(s.amount) || 0;
+  document.getElementById('ps-amount').textContent = amt > 0 ? amt.toFixed(2) + ' ج.م' : 'مدفوع / مجاني';
+  
+  printArea('shipping-print');
+}
+
+function deleteShipping(id){
+  if(!confirm('حذف بوليصة الشحن هذه من الأرشيف؟')) return;
+  DB.saveShipping(DB.shipping().filter(i=>i.id !== id));
+  renderShippingArchive(document.getElementById('shippingSearch').value);
+}
+
+document.getElementById('shippingSearch').addEventListener('input', (e)=>renderShippingArchive(e.target.value));
+
+
+/* ============ Customers ============ */
+function renderCustomers(filter=''){
+  const list = document.getElementById('customersList');
+  const customers = DB.customers().filter(c=>{
+    const q = filter.trim().toLowerCase();
+    if(!q) return true;
+    return c.name.toLowerCase().includes(q) || (c.phone||'').includes(q);
+  });
+  if(customers.length === 0){
+    list.innerHTML = '<div class="empty-state">لا يوجد عملاء مسجلون بعد</div>';
+    return;
+  }
+  list.innerHTML = customers.map(c=>`
+    <div class="list-item">
+      <div class="info">
+        <strong>${c.name}</strong>
+        <span>${c.phone || '—'} · ${c.address || '—'}</span>
+      </div>
+      <div class="actions">
+        <button class="btn-accent" onclick="useCustomer('${c.name.replace(/'/g,"\\'")}')">فاتورة له</button>
+        <button class="btn-dark" onclick="useCustomerShipping('${c.name.replace(/'/g,"\\'")}')">شحن له</button>
+        <button class="btn-danger" onclick="deleteCustomer('${c.name.replace(/'/g,"\\'")}')">حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('addCustomerBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('c-name').value.trim();
+  const phone = document.getElementById('c-phone').value.trim();
+  const address = document.getElementById('c-address').value.trim();
+  if(!name){ toast('أدخل اسم العميل'); return; }
+  const customers = DB.customers();
+  if(customers.some(c=>c.name === name)){ toast('هذا العميل موجود بالفعل'); return; }
+  customers.push({name, phone, address});
+  DB.saveCustomers(customers);
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-phone').value = '';
+  document.getElementById('c-address').value = '';
+  refreshCustomerDatalist();
+  renderCustomers();
+  toast('تمت إضافة العميل بنجاح');
+});
+
+document.getElementById('customerSearch').addEventListener('input', (e)=>renderCustomers(e.target.value));
+
+function useCustomer(name){
+  document.querySelector('.tab[data-view="new"]').click();
+  const cust = DB.customers().find(c=>c.name === name);
+  document.getElementById('f-name').value = cust.name;
+  document.getElementById('f-phone').value = cust.phone;
+  document.getElementById('f-address').value = cust.address;
+}
+
+function useCustomerShipping(name){
+  document.querySelector('.tab[data-view="shipping"]').click();
+  const cust = DB.customers().find(c=>c.name === name);
+  document.getElementById('s-name').value = cust.name;
+  document.getElementById('s-phone').value = cust.phone;
+  document.getElementById('s-address').value = cust.address;
+}
+
+function deleteCustomer(name){
+  if(!confirm('حذف هذا العميل من الدليل؟')) return;
+  DB.saveCustomers(DB.customers().filter(c=>c.name !== name));
+  refreshCustomerDatalist();
+  renderCustomers();
+}
+
+/* ============ Init ============ */
+refreshCustomerDatalist();
+resetForm();
+resetShippingForm();
+renderShippingArchive();
+</script>
+</body>
+</html>
